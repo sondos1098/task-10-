@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق الطقس</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+            background: linear-gradient(135deg, #e3f0ff, #ffe4f1);
+            color: #1a2a55;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 15px;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 600px;
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 10px 35px rgba(21, 101, 192, 0.2);
+            overflow: hidden;
+        }
+
+        .app-header {
+            background: linear-gradient(135deg, #1565c0, #e91e8c);
+            color: #ffffff;
+            text-align: center;
+            padding: 26px 20px;
+        }
+        .app-header h1 { margin: 0 0 5px; }
+        .app-header p { margin: 0; opacity: 0.9; }
+
+        .app-body { padding: 22px; }
+
+        .search-form { display: flex; gap: 10px; }
+        .search-form input {
+            flex: 1;
+            padding: 12px 15px;
+            font-size: 1rem;
+            border: 2px solid #90caf9;
+            border-radius: 10px;
+            outline: none;
+            font-family: inherit;
+        }
+        .search-form input:focus { border-color: #e91e8c; }
+
+        .btn {
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: transform 0.1s, background 0.2s;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn-search { background: #1565c0; color: #fff; padding: 0 24px; }
+        .btn-search:hover { background: #0d47a1; }
+
+        /* عمليات البحث الأخيرة */
+        .history { margin: 18px 0; }
+        .history-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #1565c0;
+        }
+        .btn-clear {
+            background: #fce4ec;
+            color: #d81b60;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+        }
+        .btn-clear:hover { background: #f8bbd0; }
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .chip {
+            background: #e3f0ff;
+            color: #1565c0;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.95rem;
+        }
+        .chip:hover { background: #bbdefb; }
+        .no-history { color: #8a98bd; font-size: 0.9rem; }
+
+        /* النتائج */
+        .status {
+            text-align: center;
+            padding: 25px 10px;
+            color: #6b7fae;
+        }
+        .status.error { color: #d81b60; font-weight: 600; }
+
+        .current {
+            text-align: center;
+            background: linear-gradient(135deg, #e3f0ff, #ffe4f1);
+            border-radius: 16px;
+            padding: 22px 15px;
+        }
+        .current .city { font-size: 1.5rem; font-weight: 700; color: #1565c0; }
+        .current .country { color: #6b7fae; margin-bottom: 5px; }
+        .current .icon { font-size: 4rem; line-height: 1.2; }
+        .current .temp { font-size: 3rem; font-weight: 700; color: #e91e8c; }
+        .current .desc { font-size: 1.15rem; margin-top: 2px; }
+
+        .details {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .detail {
+            background: #f4f9ff;
+            border-radius: 12px;
+            padding: 12px 6px;
+            text-align: center;
+            border-bottom: 3px solid #1565c0;
+        }
+        .detail:nth-child(2) { border-bottom-color: #e91e8c; }
+        .detail .label { font-size: 0.85rem; color: #6b7fae; }
+        .detail .value { font-weight: 700; font-size: 1.1rem; margin-top: 3px; }
+
+        .forecast-title { margin: 22px 0 10px; color: #1565c0; }
+        .forecast {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+        .day {
+            background: #fff2f8;
+            border-radius: 12px;
+            padding: 10px 4px;
+            text-align: center;
+            font-size: 0.85rem;
+        }
+        .day .name { font-weight: 600; color: #1565c0; }
+        .day .d-icon { font-size: 1.6rem; margin: 4px 0; }
+        .day .max { font-weight: 700; color: #e91e8c; }
+        .day .min { color: #6b7fae; }
+
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 0.95rem;
+            color: #4a5f95;
+        }
+        footer p { margin: 4px 0; }
+        footer a { color: #1565c0; text-decoration: none; }
+        footer a:hover { color: #e91e8c; text-decoration: underline; }
+
+        @media (max-width: 480px) {
+            .forecast { grid-template-columns: repeat(3, 1fr); }
+            .details { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app">
+        <div class="app-header">
+            <h1>تطبيق الطقس</h1>
+            <p>ابحث عن حالة الطقس في أي مدينة</p>
+        </div>
+
+        <div class="app-body">
+            <form class="search-form" id="searchForm">
+                <input type="text" id="cityInput" placeholder="اكتب اسم المدينة... (مثال: غزة، القاهرة، London)" autocomplete="off">
+                <button type="submit" class="btn btn-search">بحث</button>
+            </form>
+
+            <div class="history">
+                <div class="history-head">
+                    <span>عمليات البحث الأخيرة</span>
+                    <button class="btn btn-clear" id="clearHistory">مسح</button>
+                </div>
+                <div class="chips" id="chips"></div>
+            </div>
+
+            <div id="result"></div>
+        </div>
+    </div>
+
+    <footer>
+        <p>جامعة الأقصى — تصميم وإدارة مواقع الإنترنت 1</p>
+        <p>
+            للتواصل:
+            <a href="mailto:osondos16@gmail.com">osondos16@gmail.com</a> |
+            <a href="tel:0598765235" dir="ltr">0598765235</a> |
+            <a href="https://github.com/sondos1098" target="_blank" rel="noopener">GitHub</a>
+        </p>
+    </footer>
+
+    <script>
+        // ===== العناصر =====
+        const form = document.getElementById('searchForm');
+        const input = document.getElementById('cityInput');
+        const chipsBox = document.getElementById('chips');
+        const clearBtn = document.getElementById('clearHistory');
+        const resultBox = document.getElementById('result');
+
+        const HISTORY_KEY = 'weatherHistory';
+        const MAX_HISTORY = 5;
+
+        // ===== رموز الطقس (WMO) → وصف عربي + أيقونة =====
+        function describe(code) {
+            if (code === 0) return ['سماء صافية', '☀️'];
+            if (code === 1) return ['صافٍ غالبًا', '🌤️'];
+            if (code === 2) return ['غائم جزئيًا', '⛅'];
+            if (code === 3) return ['غائم', '☁️'];
+            if (code === 45 || code === 48) return ['ضباب', '🌫️'];
+            if (code >= 51 && code <= 57) return ['رذاذ', '🌦️'];
+            if (code >= 61 && code <= 67) return ['مطر', '🌧️'];
+            if (code >= 71 && code <= 77) return ['ثلوج', '❄️'];
+            if (code >= 80 && code <= 82) return ['زخات مطر', '🌧️'];
+            if (code === 85 || code === 86) return ['زخات ثلج', '🌨️'];
+            if (code >= 95) return ['عاصفة رعدية', '⛈️'];
+            return ['غير معروف', '🌡️'];
+        }
+
+        // ===== التخزين المحلي (localStorage) =====
+        function getHistory() {
+            try {
+                const data = JSON.parse(localStorage.getItem(HISTORY_KEY));
+                return Array.isArray(data) ? data : [];
+            } catch (e) { return []; }
+        }
+
+        function addToHistory(city) {
+            let list = getHistory().filter(function (c) {
+                return c.toLowerCase() !== city.toLowerCase();
+            });
+            list.unshift(city);                       // الأحدث أولًا
+            list = list.slice(0, MAX_HISTORY);
+            try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch (e) {}
+            renderHistory();
+        }
+
+        function renderHistory() {
+            chipsBox.innerHTML = '';
+            const list = getHistory();
+            if (list.length === 0) {
+                const p = document.createElement('span');
+                p.className = 'no-history';
+                p.textContent = 'لا توجد عمليات بحث بعد.';
+                chipsBox.appendChild(p);
+                return;
+            }
+            list.forEach(function (city) {
+                const b = document.createElement('button');
+                b.className = 'btn chip';
+                b.textContent = city;
+                b.dataset.city = city;
+                chipsBox.appendChild(b);
+            });
+        }
+
+        // ===== رسائل الحالة =====
+        function showStatus(text, isError) {
+            resultBox.innerHTML = '';
+            const div = document.createElement('div');
+            div.className = 'status' + (isError ? ' error' : '');
+            div.textContent = text;
+            resultBox.appendChild(div);
+        }
+
+        // ===== جلب البيانات (Fetch API) =====
+        async function getWeather(cityName) {
+            showStatus('جارٍ التحميل...', false);
+            try {
+                // 1) تحويل اسم المدينة إلى إحداثيات
+                const geoUrl = 'https://geocoding-api.open-meteo.com/v1/search?name='
+                    + encodeURIComponent(cityName) + '&count=1&language=ar';
+                const geoRes = await fetch(geoUrl);
+                if (!geoRes.ok) throw new Error('network');
+                const geo = await geoRes.json();
+
+                if (!geo.results || geo.results.length === 0) {
+                    showStatus('لم يتم العثور على المدينة "' + cityName + '". تأكد من الاسم وحاول مرة أخرى.', true);
+                    return;
+                }
+                const place = geo.results[0];
+
+                // 2) جلب الطقس حسب الإحداثيات
+                const url = 'https://api.open-meteo.com/v1/forecast'
+                    + '?latitude=' + place.latitude
+                    + '&longitude=' + place.longitude
+                    + '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code'
+                    + '&daily=weather_code,temperature_2m_max,temperature_2m_min'
+                    + '&timezone=auto&forecast_days=5';
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('network');
+                const data = await res.json();
+
+                showWeather(place, data);
+                addToHistory(place.name);
+            } catch (err) {
+                showStatus('تعذّر جلب البيانات. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.', true);
+            }
+        }
+
+        // ===== عرض النتائج =====
+        function el(tag, className, text) {
+            const e = document.createElement(tag);
+            if (className) e.className = className;
+            if (text !== undefined) e.textContent = text;
+            return e;
+        }
+
+        function showWeather(place, data) {
+            resultBox.innerHTML = '';
+            const cur = data.current;
+            const info = describe(cur.weather_code);
+
+            // البطاقة الرئيسية
+            const card = el('div', 'current');
+            card.append(
+                el('div', 'city', place.name),
+                el('div', 'country', place.country || ''),
+                el('div', 'icon', info[1]),
+                el('div', 'temp', Math.round(cur.temperature_2m) + '°C'),
+                el('div', 'desc', info[0])
+            );
+            resultBox.appendChild(card);
+
+            // التفاصيل
+            const details = el('div', 'details');
+            [['الرطوبة', cur.relative_humidity_2m + '%'],
+             ['سرعة الرياح', Math.round(cur.wind_speed_10m) + ' كم/س'],
+             ['الحالة', info[0]]].forEach(function (d) {
+                const box = el('div', 'detail');
+                box.append(el('div', 'label', d[0]), el('div', 'value', d[1]));
+                details.appendChild(box);
+            });
+            resultBox.appendChild(details);
+
+            // توقعات الأيام
+            resultBox.appendChild(el('h3', 'forecast-title', 'توقعات الأيام القادمة'));
+            const forecast = el('div', 'forecast');
+            data.daily.time.forEach(function (dateStr, i) {
+                const dayName = new Date(dateStr + 'T00:00:00').toLocaleDateString('ar', { weekday: 'long' });
+                const dInfo = describe(data.daily.weather_code[i]);
+                const day = el('div', 'day');
+                day.append(
+                    el('div', 'name', dayName),
+                    el('div', 'd-icon', dInfo[1]),
+                    el('div', 'max', Math.round(data.daily.temperature_2m_max[i]) + '°'),
+                    el('div', 'min', Math.round(data.daily.temperature_2m_min[i]) + '°')
+                );
+                forecast.appendChild(day);
+            });
+            resultBox.appendChild(forecast);
+        }
+
+        // ===== الأحداث =====
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const city = input.value.trim();
+            if (city === '') {
+                showStatus('الرجاء كتابة اسم المدينة أولًا.', true);
+                return;
+            }
+            getWeather(city);
+        });
+
+        chipsBox.addEventListener('click', function (e) {
+            const btn = e.target.closest('.chip');
+            if (!btn) return;
+            input.value = btn.dataset.city;
+            getWeather(btn.dataset.city);
+        });
+
+        clearBtn.addEventListener('click', function () {
+            try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+            renderHistory();
+        });
+
+        // ===== البداية =====
+        renderHistory();
+        const last = getHistory()[0];
+        if (last) {
+            input.value = last;
+            getWeather(last);
+        } else {
+            showStatus('ابحث عن مدينة لعرض حالة الطقس.', false);
+        }
+    </script>
+</body>
+</html>
